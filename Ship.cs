@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -6,11 +7,12 @@ namespace Program;
 
 class Ship
 {
-  private int fX = 0;
-  private int fY = 0;
-  private int decks_cnt = 1;
-  private int status = -1;
-  private string orientation = "Horizontal";
+  public int fX = 0;
+  public int fY = 0;
+  public int decks_cnt = 1;
+  public int width = 1;
+  public int height = 1;
+  public int status = -1;
 
   public void DrawDecks(int paddingX, int paddingY)
   {
@@ -20,49 +22,51 @@ class Ship
     else if (status == decks_cnt) Console.ForegroundColor = ConsoleColor.DarkGreen;
     else if (status == 0) Console.ForegroundColor = ConsoleColor.DarkRed;
     else Console.ForegroundColor = ConsoleColor.DarkYellow;
-    for (int i = 0; i < decks_cnt; ++i)
+    for (int i = 0; i < width; ++i)
     {
-      if (orientation == "Horizontal") Console.SetCursorPosition(x + 2 * i, y);
-      else Console.SetCursorPosition(x, y + i);
-
-      Console.Write("■");
+      for (int j = 0; j < height; ++j)
+      {
+        Console.SetCursorPosition(x + 2 * i, y + j);
+        Console.Write("■");
+      }
     }
   }
 
   public void AddX(int k)
   {
-    if (k > 0 && fX + k >= 10) return;
-    if (orientation == "Horizontal" && k > 0 && fX + k + decks_cnt > 10) return;
+    if (k > 0 && fX + k + width > 10) return;
     if (k < 0 && fX + k < 0) return;
     fX += k;
   }
 
   public void AddY(int k)
   {
-    if (k > 0 && fY + k >= 10) return;
-    if (orientation == "Vertical" && k > 0 && fY + k + decks_cnt > 10) return;
+    if (k > 0 && fY + k + height > 10) return;
     if (k < 0 && fY + k < 0) return;
     fY += k;
   }
 
   public void change_orientation()
   {
-    if (orientation == "Horizontal")
+    if (width > 1)
     {
       if (fY + decks_cnt > 10) return;
-      orientation = "Vertical";
+      width = 1;
+      height = decks_cnt;
     }
     else
     {
       if (fX + decks_cnt > 10) return;
-      orientation = "Horizontal";
+      height = 1;
+      width = decks_cnt;
     }
   }
 
-  public Ship(int fX, int fY, int decks_cnt, string orientation)
+  public Ship(int fX, int fY, int width, int height)
   {
-    this.orientation = orientation;
-    this.decks_cnt = decks_cnt;
+    this.decks_cnt = width * height;
     this.status = -1;
+    this.width = width;
+    this.height = height;
   }
 }

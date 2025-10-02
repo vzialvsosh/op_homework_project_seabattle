@@ -33,7 +33,8 @@ class Program
     Console.Write(" ");
   }
 
-  static void DrawCell(int x, int y, int padX, ConsoleColor color, bool[,] flags, bool IsLeftField)
+  static void DrawCell(int x, int y, int padX, ConsoleColor color,
+    FieldWithShips shipField, bool IsLeftField)
   {
     int fX = (x - padX) / 2;
     int fY = y - paddingY;
@@ -42,12 +43,12 @@ class Program
 
     if (IsLeftField)
     {
-      if (flags[fX, fY]) Console.Write("■");
+      if (!shipField.IsFree(fX, fY)) Console.Write("■");
       else Console.Write("□");
     }
     else
     {
-      if (flags[fX, fY]) Console.Write(".");
+      if (!shipField.IsFree(fX, fY)) Console.Write(".");
       else Console.Write("□");
     }
   }
@@ -59,7 +60,7 @@ class Program
     Console.Write($"{digit}");
   }
 
-  static bool OnField(int x, int y)
+  static bool IsOnField(int x, int y)
   {
     if (x % 2 == 1) return false;
     if (x < paddingX) return false;
@@ -87,7 +88,7 @@ class Program
     return -1;
   }
 
-  static void DrawScreenPlacement(bool[,] ships)
+  static void DrawScreenPlacement(FieldWithShips shipField)
   {
     for (int x = 0; x < Console.WindowWidth; x++)
     {
@@ -95,12 +96,12 @@ class Program
       {
         ConsoleColor color = ConsoleColor.White;
 
-        if (OnField(x, y))
+        if (IsOnField(x, y))
         {
           int fX = (x - paddingX) / 2;
           int fY = y - paddingY;
           // if (fX == myCursorX && fY == myCursorY) color = ConsoleColor.DarkRed;
-          DrawCell(x, y, paddingX, color, ships, true);
+          DrawCell(x, y, paddingX, color, shipField, true);
           continue;
         }
 
@@ -114,17 +115,32 @@ class Program
   static bool runningShipPlacement = true;
   static int framesPerSecond = 10;
 
-  static void ShipPlacement(bool[,] ships, string message)
+  static IEnumerable<Ship> GenerateShip()
+  {
+    for (int w = 4; w > 0; --w)
+    {
+      for (int j = 0; j < 5 - w; ++j)
+      {
+        yield return new Ship(0, 0, w, 1);
+      }
+    }
+  }
+
+  static void ShipPlacement(FieldWithShips shipField, string message)
   {
     runningShipPlacement = true;
-    Ship ship = new Ship(0, 0, 3, "Horizontal");
+    IEnumerator<Ship> enumerator = GenerateShip().GetEnumerator();
+    enumerator.MoveNext();
+    Ship ship = enumerator.Current;
+
+    bool redrawn = true;
+    Console.Clear();
+
     while (runningShipPlacement)
     {
-      Console.Clear();
-      Console.ForegroundColor = ConsoleColor.White;
-      Console.WriteLine(message);
       if (Console.KeyAvailable)
       {
+        redrawn = true;
         var key = Console.ReadKey();
         switch (key.Key)
         {
@@ -132,25 +148,39 @@ class Program
           case ConsoleKey.DownArrow: ship.AddY(1); break;
           case ConsoleKey.LeftArrow: ship.AddX(-1); break;
           case ConsoleKey.RightArrow: ship.AddX(1); break;
-          case ConsoleKey.Enter: ships[myCursorX, myCursorY] ^= true; break;
+          case ConsoleKey.Enter:
+            {
+              if (!shipField.AddShip(ship)) break;
+              if (enumerator.MoveNext())
+              {
+                ship = enumerator.Current;
+              }
+              else runningShipPlacement = false;
+              break;
+            }
           case ConsoleKey.Spacebar: runningShipPlacement = false; break;
           case ConsoleKey.Escape: runningShipPlacement = false; running = false; break;
           case ConsoleKey.R: ship.change_orientation(); break;
         }
       }
-      DrawScreenPlacement(ships);
-      ship.DrawDecks(paddingX, paddingY);
+      if (redrawn)
+      {
+        Console.Clear();
+        Console.ForegroundColor = ConsoleColor.White;
+        Console.WriteLine(message);
+        DrawScreenPlacement(shipField);
+        ship.DrawDecks(paddingX, paddingY);
+        redrawn = false;
+      }
       Thread.Sleep(1000 / framesPerSecond);
     }
     Console.Clear();
   }
 
-  static bool[,] ships1 = new bool[10, 10];
-  static bool[,] ships2 = new bool[10, 10];
-  static bool[,] hitted1 = new bool[10, 10];
-  static bool[,] hitted2 = new bool[10, 10];
+  static FieldWithShips firstField = new FieldWithShips();
+  static FieldWithShips secondField = new FieldWithShips();
 
-  static void DrawMove(bool[,] playerShips, bool[,] opponentHitted)
+  static void DrawMove(FieldWithShips playerShipField, FieldWithShips opponentShipField)
   {
     for (int x = 0; x < Console.WindowWidth; x++)
     {
@@ -158,11 +188,11 @@ class Program
       {
         ConsoleColor color = ConsoleColor.White;
 
-        if (OnField(x, y))
+        if (IsOnField(x, y))
         {
           int fX = (x - paddingX) / 2;
           int fY = y - paddingY;
-          DrawCell(x, y, paddingX, color, playerShips, true);
+          DrawCell(x, y, paddingX, color, playerShipField, true);
           continue;
         }
 
@@ -170,12 +200,12 @@ class Program
         if (digit != -1) { DrawAxis(x, y, color, digit); continue; }
 
         int shiftedX = x - offset;
-        if (OnField(shiftedX, y))
+        if (IsOnField(shiftedX, y))
         {
           int fX = (shiftedX - paddingX) / 2;
           int fY = y - paddingY;
           if (fX == myCursorX && fY == myCursorY) color = ConsoleColor.DarkRed;
-          DrawCell(x, y, paddingX + 40, color, opponentHitted, false);
+          DrawCell(x, y, paddingX + 40, color, opponentShipField, false);
           continue;
         }
 
@@ -188,8 +218,8 @@ class Program
 
   static bool runningMove = true;
 
-  static void Move(bool[,] playerShips, bool[,] opponentShips,
-    bool[,] pleyerHitted, bool[,] opponentHitted, string message)
+  static void Move(FieldWithShips playerShipField, FieldWithShips opponentShipField,
+    string message)
   {
     runningMove = true;
     while (runningMove)
@@ -209,7 +239,7 @@ class Program
           case ConsoleKey.Escape: runningMove = false; running = false; break;
         }
       }
-      DrawMove(playerShips, opponentHitted);
+      DrawMove(playerShipField, opponentShipField);
       Thread.Sleep(1000 / framesPerSecond);
     }
     Console.Clear();
@@ -220,16 +250,16 @@ class Program
   {
     while (running)
     {
-      Move(ships1, ships2, hitted1, hitted2, "First player:");
-      if (running) Move(ships2, ships1, hitted2, hitted1, "Second player:");
+      Move(firstField, secondField, "First player:");
+      if (running) Move(secondField, firstField, "Second player:");
     }
   }
   static void Main()
   {
     Console.CursorVisible = false;
 
-    ShipPlacement(ships1, "First player:");
-    if(running) ShipPlacement(ships2, "Second player:");
+    ShipPlacement(firstField, "First player:");
+    if (running) ShipPlacement(secondField, "Second player:");
 
     RunGame();
 
