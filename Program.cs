@@ -33,24 +33,14 @@ class Program
     Console.Write(" ");
   }
 
-  static void DrawCell(int x, int y, int padX, ConsoleColor color,
+  static void DrawCell(int x, int y, int padX, bool cursorOn,
     FieldWithShips shipField, bool IsLeftField)
   {
     int fX = (x - padX) / 2;
     int fY = y - paddingY;
-    Console.ForegroundColor = color;
     Console.SetCursorPosition(x, y);
 
-    if (IsLeftField)
-    {
-      if (!shipField.IsFree(fX, fY)) Console.Write("■");
-      else Console.Write("□");
-    }
-    else
-    {
-      if (!shipField.IsFree(fX, fY)) Console.Write(".");
-      else Console.Write("□");
-    }
+    shipField.WriteOneChar(fX, fY, cursorOn, IsLeftField);
   }
 
   static void DrawAxis(int x, int y, ConsoleColor color, int digit)
@@ -100,8 +90,7 @@ class Program
         {
           int fX = (x - paddingX) / 2;
           int fY = y - paddingY;
-          // if (fX == myCursorX && fY == myCursorY) color = ConsoleColor.DarkRed;
-          DrawCell(x, y, paddingX, color, shipField, true);
+          DrawCell(x, y, paddingX, false, shipField, true);
           continue;
         }
 
@@ -111,9 +100,6 @@ class Program
       }
     }
   }
-
-  static bool runningShipPlacement = true;
-  static int framesPerSecond = 10;
 
   static IEnumerable<Ship> GenerateShip()
   {
@@ -125,6 +111,9 @@ class Program
       }
     }
   }
+
+  static bool runningShipPlacement = true;
+  static int frequency = 10;
 
   static void ShipPlacement(FieldWithShips shipField, string message)
   {
@@ -172,7 +161,7 @@ class Program
         ship.DrawDecks(paddingX, paddingY);
         redrawn = false;
       }
-      Thread.Sleep(1000 / framesPerSecond);
+      Thread.Sleep(1000 / frequency);
     }
     Console.Clear();
   }
@@ -192,7 +181,7 @@ class Program
         {
           int fX = (x - paddingX) / 2;
           int fY = y - paddingY;
-          DrawCell(x, y, paddingX, color, playerShipField, true);
+          DrawCell(x, y, paddingX, false, playerShipField, true);
           continue;
         }
 
@@ -204,8 +193,8 @@ class Program
         {
           int fX = (shiftedX - paddingX) / 2;
           int fY = y - paddingY;
-          if (fX == myCursorX && fY == myCursorY) color = ConsoleColor.DarkRed;
-          DrawCell(x, y, paddingX + 40, color, opponentShipField, false);
+          bool cursorOn = (fX == myCursorX && fY == myCursorY);
+          DrawCell(x, y, paddingX + 40, cursorOn, opponentShipField, false);
           continue;
         }
 
@@ -222,12 +211,13 @@ class Program
     string message)
   {
     runningMove = true;
+    bool redrawn = true;
+
     while (runningMove)
     {
-      Console.Clear();
-      Console.WriteLine(message);
       if (Console.KeyAvailable)
       {
+        redrawn = true;
         var key = Console.ReadKey();
         switch (key.Key)
         {
@@ -235,12 +225,24 @@ class Program
           case ConsoleKey.DownArrow: AddY(1); break;
           case ConsoleKey.LeftArrow: AddX(-1); break;
           case ConsoleKey.RightArrow: AddX(1); break;
+          case ConsoleKey.Enter: 
+            {
+              opponentShipField.Shoot(myCursorX, myCursorY);
+              break;
+            }
           case ConsoleKey.Spacebar: runningMove = false; break;
           case ConsoleKey.Escape: runningMove = false; running = false; break;
         }
       }
-      DrawMove(playerShipField, opponentShipField);
-      Thread.Sleep(1000 / framesPerSecond);
+      if (redrawn)
+      {
+        Console.Clear();
+        Console.ForegroundColor = ConsoleColor.White;
+        Console.WriteLine(message);
+        DrawMove(playerShipField, opponentShipField);
+        redrawn = false;
+      }
+      Thread.Sleep(1000 / frequency);
     }
     Console.Clear();
   }
