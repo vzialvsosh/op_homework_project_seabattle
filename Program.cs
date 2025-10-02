@@ -99,7 +99,7 @@ class Program
         {
           int fX = (x - paddingX) / 2;
           int fY = y - paddingY;
-          if (fX == myCursorX && fY == myCursorY) color = ConsoleColor.DarkRed;
+          // if (fX == myCursorX && fY == myCursorY) color = ConsoleColor.DarkRed;
           DrawCell(x, y, paddingX, color, ships, true);
           continue;
         }
@@ -117,7 +117,7 @@ class Program
   static void ShipPlacement(bool[,] ships, string message)
   {
     runningShipPlacement = true;
-    // Ship ship = new Ship(0, 0, 3, "Horizontal");
+    Ship ship = new Ship(0, 0, 3, "Horizontal");
     while (runningShipPlacement)
     {
       Console.Clear();
@@ -128,17 +128,18 @@ class Program
         var key = Console.ReadKey();
         switch (key.Key)
         {
-          case ConsoleKey.UpArrow: AddY(-1); break;
-          case ConsoleKey.DownArrow: AddY(1); break;
-          case ConsoleKey.LeftArrow: AddX(-1); break;
-          case ConsoleKey.RightArrow: AddX(1); break;
+          case ConsoleKey.UpArrow: ship.AddY(-1); break;
+          case ConsoleKey.DownArrow: ship.AddY(1); break;
+          case ConsoleKey.LeftArrow: ship.AddX(-1); break;
+          case ConsoleKey.RightArrow: ship.AddX(1); break;
           case ConsoleKey.Enter: ships[myCursorX, myCursorY] ^= true; break;
           case ConsoleKey.Spacebar: runningShipPlacement = false; break;
           case ConsoleKey.Escape: runningShipPlacement = false; running = false; break;
+          case ConsoleKey.R: ship.change_orientation(); break;
         }
       }
       DrawScreenPlacement(ships);
-      // ship.DrawDecks(paddingX, paddingY);
+      ship.DrawDecks(paddingX, paddingY);
       Thread.Sleep(1000 / framesPerSecond);
     }
     Console.Clear();

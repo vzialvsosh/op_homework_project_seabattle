@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Program;
@@ -28,16 +29,34 @@ class Ship
     }
   }
 
-  public void AddX(int delta)
+  public void AddX(int k)
   {
-    if (delta > 0 && fX + delta + decks_cnt > 10) return;
-    fX += delta;
+    if (k > 0 && fX + k >= 10) return;
+    if (orientation == "Horizontal" && k > 0 && fX + k + decks_cnt > 10) return;
+    if (k < 0 && fX + k < 0) return;
+    fX += k;
   }
 
-  public void AddY(int delta)
+  public void AddY(int k)
   {
-    if (delta > 0 && fY + delta + decks_cnt > 10) return;
-    fY += delta;
+    if (k > 0 && fY + k >= 10) return;
+    if (orientation == "Vertical" && k > 0 && fY + k + decks_cnt > 10) return;
+    if (k < 0 && fY + k < 0) return;
+    fY += k;
+  }
+
+  public void change_orientation()
+  {
+    if (orientation == "Horizontal")
+    {
+      if (fY + decks_cnt > 10) return;
+      orientation = "Vertical";
+    }
+    else
+    {
+      if (fX + decks_cnt > 10) return;
+      orientation = "Horizontal";
+    }
   }
 
   public Ship(int fX, int fY, int decks_cnt, string orientation)
