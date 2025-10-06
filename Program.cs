@@ -1,11 +1,4 @@
-﻿using System;
-using System.Numerics;
-using System.Runtime.ExceptionServices;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Threading;
-
-namespace Program;
+﻿namespace Program;
 
 class Program
 {
@@ -37,13 +30,13 @@ class Program
   }
 
   static void DrawCell(int x, int y, int padX, bool cursorOn,
-    FieldWithShips shipField, bool isPlacement)
+    FieldWithShips shipField, string mode)
   {
     int fX = (x - padX) / 2;
     int fY = y - paddingY;
     Console.SetCursorPosition(x, y);
 
-    shipField.WriteOneChar(fX, fY, cursorOn, isPlacement);
+    shipField.WriteOneChar(fX, fY, cursorOn, mode);
   }
 
   static void DrawAxis(int x, int y, ConsoleColor color, char symb)
@@ -69,8 +62,6 @@ class Program
     {
       if (x % 2 == 0 && x >= paddingX + extraPadding && x <= paddingX + extraPadding + 18)
         return (Char)((x - paddingX - extraPadding) / 2 % 10 + 65);
-      // else if (x == paddingX + 18) return 1;
-      // else if (x == paddingX + 19) return 0;
       else return '\0';
     }
     if (x == paddingX + extraPadding - 2)
@@ -92,9 +83,7 @@ class Program
 
         if (IsOnField(x, y))
         {
-          // int fX = (x - paddingX) / 2;
-          // int fY = y - paddingY;
-          DrawCell(x, y, paddingX, false, shipField, true);
+          DrawCell(x, y, paddingX, false, shipField, "placement");
           continue;
         }
         Char symb = OnAxis(x, y, 0);
@@ -179,7 +168,7 @@ class Program
   static FieldWithShips secondField = new FieldWithShips();
 
   static void DrawMove(FieldWithShips playerShipField, FieldWithShips opponentShipField,
-    bool isFirstsMove)
+    bool isFirstsMove, string mode)
   {
     Console.SetCursorPosition(1, 0);
     Console.Write("First player");
@@ -204,7 +193,7 @@ class Program
           int fX = (x - paddingX) / 2;
           int fY = y - paddingY;
           bool cursorOn = !isFirstsMove && fX == myCursorX && fY == myCursorY;
-          DrawCell(x, y, paddingX, cursorOn, playerShipField, false);
+          DrawCell(x, y, paddingX, cursorOn, playerShipField, mode);
           continue;
         }
 
@@ -217,13 +206,11 @@ class Program
           int fX = (shiftedX - paddingX) / 2;
           int fY = y - paddingY;
           bool cursorOn = isFirstsMove && fX == myCursorX && fY == myCursorY;
-          DrawCell(x, y, paddingX + 40, cursorOn, opponentShipField, false);
+          DrawCell(x, y, paddingX + 40, cursorOn, opponentShipField, mode);
           continue;
         }
         symb = OnAxis(x, y, offset);
         if (symb != '\0') DrawAxis(x, y, color, symb);
-        // digit = OnAxis(shiftedX, y);
-        // if (digit != -1) DrawAxis(x, y, color, digit);
         else DrawPixel(x, y, color);
       }
     }
@@ -261,7 +248,7 @@ class Program
         if (Console.KeyAvailable)
         {
           redrawn = true;
-          var key = Console.ReadKey();
+          var key = Console.ReadKey(true);
           switch (key.Key)
           {
             case ConsoleKey.UpArrow: AddY(-1); break;
@@ -293,8 +280,7 @@ class Program
         {
           Console.Clear();
           Console.ForegroundColor = ConsoleColor.White;
-          // Console.WriteLine(message);
-          DrawMove(firstField, secondField, isFirstsMove);
+          DrawMove(firstField, secondField, isFirstsMove, "move");
           redrawn = false;
         }
         Thread.Sleep(1000 / frequency);
@@ -306,25 +292,29 @@ class Program
 
   static void endGame(int winner)
   {
+    DrawMove(firstField, secondField, winner == 1, "endgame");
+
     int messageY = 4;
     if (winner == 1)
     {
-      Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 3, messageY);
+      Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 4, messageY);
       Console.Write("First");
     }
     else
     {
-      Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 3, messageY);
+      Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 4, messageY);
       Console.Write("Second");
     }
-    Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 3, messageY + 1);
+    Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 4, messageY + 1);
     Console.Write("player");
 
-    Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 2, messageY + 2);
+    Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 3, messageY + 2);
     Console.Write("won!");
 
-    Thread.Sleep(5000);
-    Console.Clear();
+    Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 7, paddingY + 10);
+    Console.WriteLine("Press 'Esc'");
+
+    while (Console.ReadKey(true).Key != ConsoleKey.Escape) Thread.Sleep(1000 / frequency);
   }
 
 

@@ -1,6 +1,3 @@
-using System.ComponentModel;
-using System.Linq.Expressions;
-
 namespace Program;
 
 class FieldWithShips
@@ -42,9 +39,9 @@ class FieldWithShips
     }
   }
 
-  public void WriteOneChar(int fX, int fY, bool cursorOn, bool isPlacement)
+  public void WriteOneChar(int fX, int fY, bool cursorOn, string mode)
   {
-    if (isPlacement)
+    if (mode == "placement")
     {
       if (IsFree(fX, fY))
       {
@@ -59,23 +56,11 @@ class FieldWithShips
         Console.Write("■");
         return;
       }
-      // if (shots[fX, fY])
-      // {
-      //   if (ships[ind].status == 0)
-      //   {
-      //     Console.ForegroundColor = ConsoleColor.DarkRed;
-      //     Console.Write("x");
-      //     return;
-      //   }
-      //   Console.ForegroundColor = ConsoleColor.DarkYellow;
-      //   Console.Write("x");
-      //   return;
-      // }
       Console.ForegroundColor = ConsoleColor.DarkYellow;
       Console.Write("■");
       return;
     }
-    else
+    else if (mode == "move" || mode == "endgame")
     {
       if (shots[fX, fY])
       {
@@ -99,11 +84,30 @@ class FieldWithShips
         Console.Write("x");
         return;
       }
-      else
+      else if (mode == "move")
       {
         if (cursorOn) Console.ForegroundColor = ConsoleColor.DarkBlue;
         else Console.ForegroundColor = ConsoleColor.White;
         Console.Write("□");
+      }
+      else if (mode == "endgame")
+      {
+        if (IsFree(fX, fY))
+        {
+          Console.ForegroundColor = ConsoleColor.White;
+          Console.Write("□");
+          return;
+        }
+        int ind = field[fX, fY];
+        if (ships[ind].status == ships[ind].decks_cnt)
+        {
+          Console.ForegroundColor = ConsoleColor.DarkGreen;
+          Console.Write("■");
+          return;
+        }
+        Console.ForegroundColor = ConsoleColor.DarkYellow;
+        Console.Write("■");
+        return;
       }
     }
   }
