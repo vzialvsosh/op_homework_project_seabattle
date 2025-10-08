@@ -3,9 +3,9 @@ namespace Program;
 class FieldWithShips
 {
   public int fieldStatus = 0;
-  private int[,] field = new int[10, 10];
+  public int[,] field = new int[10, 10];
   private bool[,] shots = new bool[10, 10];
-  private Ship[] ships = new Ship[10];
+  public Ship[] ships = new Ship[10];
   public int shipsCnt = 0;
 
   public int Shoot(int fX, int fY)
