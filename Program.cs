@@ -1,7 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Dynamic;
-
-namespace Program;
+﻿namespace Program;
 
 class Program
 {
@@ -25,89 +22,84 @@ class Program
     if (myCursorY + k >= 0 && myCursorY + k < 10) myCursorY += k;
   }
 
-  static void DrawPixel(int x, int y, ConsoleColor color)
-  {
-    Console.ForegroundColor = color;
-    Console.SetCursorPosition(x, y);
-    Console.Write(" ");
-  }
-
-  static void DrawCell(int x, int y, int padX, bool cursorOn,
+  static void DrawCell(int x, int y, int padX, int padY, bool cursorOn,
     FieldWithShips shipField, string mode)
   {
     Console.SetCursorPosition(x, y);
 
     int fX = (x - padX) / 2;
-    int fY = y - paddingY;
+    int fY = y - padY;
     shipField.WriteOneChar(fX, fY, cursorOn, mode);
   }
 
-  static void DrawAxis(int x, int y, ConsoleColor color, char symb)
+  static void DrawAxis(int x, int y, char symb)
   {
-    Console.ForegroundColor = color;
+    Console.ForegroundColor = ConsoleColor.White;
     Console.SetCursorPosition(x, y);
     Console.Write(symb);
   }
 
-  static bool IsOnField(int x, int y)
+  static bool IsOnField(int x, int y, int padX, int padY)
   {
     if (x % 2 == 1) return false;
-    if (x < paddingX) return false;
-    if (x >= paddingX + 2 * 10) return false;
-    if (y < paddingY) return false;
-    if (y >= paddingY + 10) return false;
+    if (x < padX) return false;
+    if (x >= padX + 2 * 10) return false;
+    if (y < padY) return false;
+    if (y >= padY + 10) return false;
     return true;
   }
 
-  static char OnAxis(int x, int y, int extraPadding)
+  static char OnAxis(int x, int y, int padX, int padY)
   {
-    if (y == paddingY - 1)
+    if (y == padY - 1)
     {
-      if (x % 2 == 0 && x >= paddingX + extraPadding && x <= paddingX + extraPadding + 18)
-        return (Char)((x - paddingX - extraPadding) / 2 % 10 + 65);
+      if (x % 2 == 0 && x >= padX && x <= padX + 18)
+        return (Char)((x - padX) / 2 % 10 + 65);
       else return '\0';
     }
-    if (x == paddingX + extraPadding - 2)
+    if (x == padX - 2)
     {
-      if (y >= paddingY && y < paddingY + 10) return (Char)((y - 1) % 10 + '0');
+      if (y >= padY && y < padY + 10) return (Char)((y - 1) % 10 + '0');
       else return '\0';
     }
-    if (x == 7 + extraPadding && y == 11) return (Char)(1 + '0');
+    if (x == padX - 3 && y == padY + 9) return '1';
     return '\0';
   }
 
-  static void RedrawArea(int x1, int y1, int x2, int y2, int padX,
-    FieldWithShips shipField, string mode)
+  static void DrawShipField(FieldWithShips shipField, int padX, int padY, bool showCursor, string mode)
   {
-    if (x1 < 0) x1 = 0;
-    if (y1 < 0) y1 = 0;
-    if (x2 > 9) x2 = 9;
-    if (y2 > 9) y2 = 9;
-    
-    for (int x = 2 * x1 + padX; x < 2 * x2 + padX; x += 2)
+    if (padX < 3) padX = 3;
+    for (int x = padX - 3; x < padX + 10 * 2; ++x)
     {
-      for (int y = y1 + paddingY; y < y2 + paddingY; ++y)
+      for (int y = padY - 1; y < padY + 10; ++y)
       {
-        DrawCell(x, y, padX, false, shipField, mode);
+        if (IsOnField(x, y, padX, padY))
+        {
+          bool cursonOn = showCursor && x == myCursorX * 2 + padX && y == myCursorY + padY;
+          DrawCell(x, y, padX, padY, cursonOn, shipField, mode);
+        }
+        else
+        {
+          Char symb = OnAxis(x, y, padX, padY);
+          if (symb != '\0') DrawAxis(x, y, symb);
+        }
       }
     }
   }
 
-  static void DrawShipPlacement(FieldWithShips shipField)
+  static void RedrawArea(int x1, int y1, int x2, int y2, int padX, int padY,
+    FieldWithShips shipField, string mode)
   {
-    for (int x = 0; x < Console.WindowWidth; x++)
-    {
-      for (int y = 1; y < Console.WindowHeight; y++)
-      {
-        ConsoleColor color = ConsoleColor.White;
+    if (x1 < 0) x1 = 0;
+    if (y1 < 0) y1 = 0;
+    if (x2 > 10) x2 = 10;
+    if (y2 > 10) y2 = 10;
 
-        if (IsOnField(x, y))
-        {
-          DrawCell(x, y, paddingX, false, shipField, "placement");
-          continue;
-        }
-        Char symb = OnAxis(x, y, 0);
-        if (symb != '\0') DrawAxis(x, y, color, symb);
+    for (int x = 2 * x1 + padX; x < 2 * x2 + padX; x += 2)
+    {
+      for (int y = y1 + paddingY; y < y2 + paddingY; ++y)
+      {
+        DrawCell(x, y, padX, padY, false, shipField, mode);
       }
     }
   }
@@ -116,7 +108,7 @@ class Program
   {
     for (int w = 4; w > 0; --w)
     {
-      for (int j = 0; j < 5 - w; ++j)
+      for (int j = w; j < 5; ++j)
       {
         yield return new Ship(0, 0, w, 1);
       }
@@ -129,20 +121,21 @@ class Program
   static void ShipPlacement(FieldWithShips shipField, string message)
   {
     runningShipPlacement = true;
+
     IEnumerator<Ship> enumerator = GenerateShip().GetEnumerator();
     enumerator.MoveNext();
     Ship ship = enumerator.Current;
 
     Console.Clear();
+
     Console.ForegroundColor = ConsoleColor.White;
-    
     Console.SetCursorPosition(0, 0);
     Console.Write(message);
-    
+
     Console.SetCursorPosition(24, 0);
     Console.Write($"Placed: {shipField.shipsCnt}/10", 1);
 
-    DrawShipPlacement(shipField);
+    DrawShipField(shipField, paddingX, paddingY, false, "placement");
     ship.DrawDecks(paddingX, paddingY);
 
     while (runningShipPlacement)
@@ -150,7 +143,7 @@ class Program
       if (Console.KeyAvailable)
       {
         RedrawArea(ship.fX, ship.fY, ship.fX + ship.width,
-          ship.fY + ship.height, paddingX, shipField, "placement");
+          ship.fY + ship.height, paddingX, paddingY, shipField, "placement");
         var key = Console.ReadKey(true);
         switch (key.Key)
         {
@@ -162,12 +155,12 @@ class Program
             {
               if (!shipField.AddShip(ship)) break;
               RedrawArea(ship.fX, ship.fY, ship.fX + ship.width,
-                ship.fY + ship.height, paddingX, shipField, "placement");
+                ship.fY + ship.height, paddingX, paddingY, shipField, "placement");
 
               Console.ForegroundColor = ConsoleColor.White;
               Console.SetCursorPosition(24, 0);
               Console.Write($"Placed: {shipField.shipsCnt}/10", 1);
-              
+
               if (enumerator.MoveNext())
               {
                 ship = enumerator.Current;
@@ -181,7 +174,6 @@ class Program
         }
         ship.DrawDecks(paddingX, paddingY);
       }
-      Thread.Sleep(1000 / frequency);
     }
     if (shipField.shipsCnt == 10) Thread.Sleep(500);
     Console.Clear();
@@ -190,70 +182,40 @@ class Program
   static FieldWithShips firstField = new FieldWithShips();
   static FieldWithShips secondField = new FieldWithShips();
 
-  static void DrawMove(FieldWithShips playerShipField, FieldWithShips opponentShipField,
+  static void DrawBattle(FieldWithShips playerShipField, FieldWithShips opponentShipField,
     bool isFirstsMove, string mode)
   {
     Console.ForegroundColor = ConsoleColor.White;
     Console.SetCursorPosition(1, 0);
     Console.Write("First player");
-    
+
     Console.SetCursorPosition(23, 0);
     Console.Write($"Drowned: {playerShipField.shipsCnt - playerShipField.fieldStatus}/{playerShipField.shipsCnt}");
 
     Console.SetCursorPosition(1 + offset, 0);
     Console.Write("Second player");
-      
+
     Console.SetCursorPosition(23 + offset, 0);
     Console.Write($"Drowned: {opponentShipField.shipsCnt - opponentShipField.fieldStatus}/{opponentShipField.shipsCnt}");
 
-    for (int x = 0; x < Console.WindowWidth; x++)
-    {
-      for (int y = 1; y < Console.WindowHeight; y++)
-      {
-        ConsoleColor color = ConsoleColor.White;
-
-        if (IsOnField(x, y))
-        {
-          int fX = (x - paddingX) / 2;
-          int fY = y - paddingY;
-          bool cursorOn = !isFirstsMove && fX == myCursorX && fY == myCursorY;
-          DrawCell(x, y, paddingX, cursorOn, playerShipField, mode);
-          continue;
-        }
-
-        Char symb = OnAxis(x, y, 0);
-        if (symb != '\0') { DrawAxis(x, y, color, symb); continue; }
-
-        int shiftedX = x - offset;
-        if (IsOnField(shiftedX, y))
-        {
-          int fX = (shiftedX - paddingX) / 2;
-          int fY = y - paddingY;
-          bool cursorOn = isFirstsMove && fX == myCursorX && fY == myCursorY;
-          DrawCell(x, y, paddingX + 40, cursorOn, opponentShipField, mode);
-          continue;
-        }
-        symb = OnAxis(x, y, offset);
-        if (symb != '\0') DrawAxis(x, y, color, symb);
-        else DrawPixel(x, y, color);
-      }
-    }
+    DrawShipField(firstField, paddingX, paddingY, !isFirstsMove, mode);
+    DrawShipField(secondField, paddingX + offset, paddingY, isFirstsMove, mode);
   }
 
-  static void RedrawDrownedShip(FieldWithShips shipField, int padX)
+  static void RedrawDrownedShip(FieldWithShips shipField, int padX, int padY)
   {
     Ship ship = shipField.ships[shipField.field[myCursorX, myCursorY]];
     if (ship.status > 0) return;
     RedrawArea(ship.fX - 1, ship.fY - 1, ship.fX + ship.width + 1, ship.fY + ship.height + 1,
-      padX, shipField, "move");
+      padX, padY, shipField, "move");
   }
 
   static void RedrawCursor(bool isFirstsMove, bool cursorOn)
   {
     if (isFirstsMove) DrawCell(2 * myCursorX + paddingX + offset, myCursorY + paddingY,
-      paddingX + offset, cursorOn, secondField, "move");
+      paddingX + offset, paddingY, cursorOn, secondField, "move");
     else DrawCell(2 * myCursorX + paddingX, myCursorY + paddingY,
-      paddingX, cursorOn, firstField, "move");
+      paddingX, paddingY, cursorOn, firstField, "move");
   }
 
   static void ChangeCursor()
@@ -268,94 +230,84 @@ class Program
   }
 
   static bool running = true;
-  static bool runningMove = true;
-  
+
   static void RunGame()
   {
     bool isFirstsMove = true;
     int winner = 0;
+
+    myCursorX = 0;
+    myCursorY = 0;
+    opponentCursorX = 0;
+    opponentCursorY = 0;
+
+    Console.Clear();
+    DrawBattle(firstField, secondField, isFirstsMove, "move");
+
     while (running)
     {
-      runningMove = true;
-
-      myCursorX = 0;
-      myCursorY = 0;
-      opponentCursorX = 0;
-      opponentCursorY = 0;
-
-      Console.Clear();
-      DrawMove(firstField, secondField, isFirstsMove, "move");
-
-      while (runningMove)
+      if (Console.KeyAvailable)
       {
-        if (Console.KeyAvailable)
+        RedrawCursor(isFirstsMove, false);
+        var key = Console.ReadKey(true);
+        switch (key.Key)
         {
-          RedrawCursor(isFirstsMove, false);
-          var key = Console.ReadKey(true);
-          switch (key.Key)
-          {
-            case ConsoleKey.UpArrow: AddY(-1); break;
-            case ConsoleKey.DownArrow: AddY(1); break;
-            case ConsoleKey.LeftArrow: AddX(-1); break;
-            case ConsoleKey.RightArrow: AddX(1); break;
-            case ConsoleKey.Enter:
+          case ConsoleKey.UpArrow: AddY(-1); break;
+          case ConsoleKey.DownArrow: AddY(1); break;
+          case ConsoleKey.LeftArrow: AddX(-1); break;
+          case ConsoleKey.RightArrow: AddX(1); break;
+          case ConsoleKey.Enter:
+            {
+              int shot;
+              if (isFirstsMove) shot = secondField.Shoot(myCursorX, myCursorY);
+              else shot = firstField.Shoot(myCursorX, myCursorY);
+              if (shot == 0)
               {
-                int shot;
-                if (isFirstsMove) shot = secondField.Shoot(myCursorX, myCursorY);
-                else shot = firstField.Shoot(myCursorX, myCursorY);
-                if (shot == 0)
-                {
-                  RedrawCursor(isFirstsMove, false);
-                  ChangeCursor();
-                  isFirstsMove ^= true;
-                }
-                else if (shot == 1)
-                {
-                  if (isFirstsMove)
-                  {
-                    Console.SetCursorPosition(23 + offset, 0);
-                    Console.Write($"Drowned: {secondField.shipsCnt - secondField.fieldStatus}/{secondField.shipsCnt}");
-                    RedrawDrownedShip(secondField, paddingX + offset);
-                  } else {
-                    Console.SetCursorPosition(23, 0);
-                    Console.Write($"Drowned: {firstField.shipsCnt - firstField.fieldStatus}/{firstField.shipsCnt}");
-                    RedrawDrownedShip(firstField, paddingX);
-                  }
-                }
-                else if (shot == 2)
-                {
-                  winner = 1 + Convert.ToInt32(!isFirstsMove);
-                  runningMove = false;
-                  running = false;
-                }
-                break;
+                RedrawCursor(isFirstsMove, false);
+                ChangeCursor();
+                isFirstsMove ^= true;
               }
-            case ConsoleKey.Escape: runningMove = false; running = false; break;
-          }
-          RedrawCursor(isFirstsMove, true);
+              else if (shot == 1)
+              {
+                if (isFirstsMove)
+                {
+                  Console.SetCursorPosition(23 + offset, 0);
+                  Console.Write($"Drowned: {secondField.shipsCnt - secondField.fieldStatus}/{secondField.shipsCnt}");
+                  RedrawDrownedShip(secondField, paddingX + offset, paddingY);
+                }
+                else
+                {
+                  Console.SetCursorPosition(23, 0);
+                  Console.Write($"Drowned: {firstField.shipsCnt - firstField.fieldStatus}/{firstField.shipsCnt}");
+                  RedrawDrownedShip(firstField, paddingX, paddingY);
+                }
+              }
+              else if (shot == 2)
+              {
+                winner = 1 + Convert.ToInt32(!isFirstsMove);
+                running = false;
+              }
+              break;
+            }
+          case ConsoleKey.Escape: running = false; break;
         }
-        Thread.Sleep(1000 / frequency);
+        RedrawCursor(isFirstsMove, true);
       }
-      if (winner != 0) endGame(winner);
-      Console.Clear();
     }
+    if (winner != 0) EndGame(winner);
+    Console.Clear();
   }
 
-  static void endGame(int winner)
+  static void EndGame(int winner)
   {
-    DrawMove(firstField, secondField, winner == 1, "endgame");
+    DrawBattle(firstField, secondField, winner == 1, "endgame");
 
     int messageY = 4;
-    if (winner == 1)
-    {
-      Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 4, messageY);
-      Console.Write("First");
-    }
-    else
-    {
-      Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 4, messageY);
-      Console.Write("Second");
-    }
+
+    Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 4, messageY);
+    if (winner == 1) Console.Write("First");
+    else Console.Write("Second");
+
     Console.SetCursorPosition(paddingX + 20 / 2 + offset / 2 - 4, messageY + 1);
     Console.Write("player");
 
@@ -368,7 +320,6 @@ class Program
     while (Console.ReadKey(true).Key != ConsoleKey.Escape) Thread.Sleep(1000 / frequency);
   }
 
-
   static void Main()
   {
     Console.CursorVisible = false;
@@ -376,7 +327,7 @@ class Program
     ShipPlacement(firstField, "First player:");
     if (running) ShipPlacement(secondField, "Second player:");
 
-    RunGame();
+    if (running) RunGame();
 
     Console.CursorVisible = true;
   }

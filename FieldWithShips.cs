@@ -11,21 +11,24 @@ class FieldWithShips
   public int Shoot(int fX, int fY)
   {
     if (fieldStatus == 0) return 2;
-    if (shots[fX, fY]) return 1;
+    if (shots[fX, fY]) return 4;
     if (!IsFree(fX, fY))
     {
       ships[field[fX, fY]].status -= 1;
-      if (ships[field[fX, fY]].status == 0) ShipDrowned(ships[field[fX, fY]]);
-
-      if (ships[field[fX, fY]].status == 0) --fieldStatus;
-
+      if (ships[field[fX, fY]].status == 0)
+      {
+        ShipDrowned(ships[field[fX, fY]]);
+        --fieldStatus;
+      }
       shots[fX, fY] = true;
-
       if (fieldStatus == 0) return 2;
-      return 1;
+      else return 1;
     }
-    shots[fX, fY] = true;
-    return 0;
+    else
+    {
+      shots[fX, fY] = true;
+      return 0;
+    }
   }
 
   private void ShipDrowned(Ship ship)
@@ -49,14 +52,7 @@ class FieldWithShips
         Console.Write("□");
         return;
       }
-      int ind = field[fX, fY];
-      if (ships[ind].status == ships[ind].decks_cnt)
-      {
-        Console.ForegroundColor = ConsoleColor.DarkGreen;
-        Console.Write("■");
-        return;
-      }
-      Console.ForegroundColor = ConsoleColor.DarkYellow;
+      Console.ForegroundColor = ConsoleColor.DarkGreen;
       Console.Write("■");
       return;
     }
@@ -72,24 +68,20 @@ class FieldWithShips
           return;
         }
 
-        if (cursorOn) Console.ForegroundColor = ConsoleColor.Magenta;
         int ind = field[fX, fY];
-        if (ships[ind].status == 0)
-        {
-          if (!cursorOn) Console.ForegroundColor = ConsoleColor.DarkRed;
-          Console.Write("x");
-          return;
-        }
-        if (!cursorOn) Console.ForegroundColor = ConsoleColor.DarkYellow;
+        if (cursorOn) Console.ForegroundColor = ConsoleColor.Magenta;
+        else if (ships[ind].status == 0) Console.ForegroundColor = ConsoleColor.DarkRed;
+        else Console.ForegroundColor = ConsoleColor.DarkYellow;
         Console.Write("x");
-        return;
       }
+
       else if (mode == "move")
       {
         if (cursorOn) Console.ForegroundColor = ConsoleColor.DarkBlue;
         else Console.ForegroundColor = ConsoleColor.White;
         Console.Write("□");
       }
+
       else if (mode == "endgame")
       {
         if (IsFree(fX, fY))
@@ -98,14 +90,10 @@ class FieldWithShips
           Console.Write("□");
           return;
         }
+
         int ind = field[fX, fY];
-        if (ships[ind].status == ships[ind].decks_cnt)
-        {
-          Console.ForegroundColor = ConsoleColor.DarkGreen;
-          Console.Write("■");
-          return;
-        }
-        Console.ForegroundColor = ConsoleColor.DarkYellow;
+        if (ships[ind].status == ships[ind].decks_cnt) Console.ForegroundColor = ConsoleColor.DarkGreen;
+        else Console.ForegroundColor = ConsoleColor.DarkYellow;
         Console.Write("■");
         return;
       }
@@ -119,10 +107,8 @@ class FieldWithShips
 
   private bool IsOnThisField(int fX, int fY)
   {
-    if (fX < 0) return false;
-    if (fX >= 10) return false;
-    if (fY < 0) return false;
-    if (fY >= 10) return false;
+    if (fX < 0 || fX >= 10) return false;
+    if (fY < 0 || fY >= 10) return false;
     return true;
   }
 
@@ -130,7 +116,7 @@ class FieldWithShips
   {
     for (int x = ship.fX - 1; x < ship.fX + ship.width + 1; ++x)
     {
-      for (int y = ship.fY - 1; y <= ship.fY + 1; ++y)
+      for (int y = ship.fY - 1; y < ship.fY + ship.height + 1; ++y)
       {
         if (!IsOnThisField(x, y)) continue;
         if (field[x, y] != -1) return false;

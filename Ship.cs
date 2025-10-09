@@ -9,10 +9,10 @@ class Ship
   public int height = 1;
   public int status = -1;
 
-  public void DrawDecks(int paddingX, int paddingY)
+  public void DrawDecks(int padX, int padY)
   {
-    int x = 2 * fX + paddingX;
-    int y = fY + paddingY;
+    int x = 2 * fX + padX;
+    int y = fY + padY;
     if (status == -1) Console.ForegroundColor = ConsoleColor.DarkBlue;
     else if (status == decks_cnt) Console.ForegroundColor = ConsoleColor.DarkGreen;
     else if (status == 0) Console.ForegroundColor = ConsoleColor.DarkRed;
@@ -29,16 +29,12 @@ class Ship
 
   public void AddX(int k)
   {
-    if (k > 0 && fX + k + width > 10) return;
-    if (k < 0 && fX + k < 0) return;
-    fX += k;
+    if (fX + k >= 0 && fX + k + width <= 10) fX += k;
   }
 
   public void AddY(int k)
   {
-    if (k > 0 && fY + k + height > 10) return;
-    if (k < 0 && fY + k < 0) return;
-    fY += k;
+    if (fY + k >= 0 && fY + k + height <= 10) fY += k;
   }
 
   public void change_orientation()
@@ -59,9 +55,10 @@ class Ship
 
   public Ship(int fX, int fY, int width, int height)
   {
-    this.decks_cnt = width * height;
-    this.status = -1;
+    this.fX = fX;
+    this.fX = fY;
     this.width = width;
     this.height = height;
+    decks_cnt = width * height;
   }
 }
